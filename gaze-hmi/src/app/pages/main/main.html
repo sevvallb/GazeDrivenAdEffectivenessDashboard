@@ -1,0 +1,35 @@
+<div class="main-container">
+  <div class="header">
+    <h1 class="title">Gaze-Driven Ad Effectiveness Dashboard</h1>
+    <div class="user-info">
+      <span class="role-badge" [class.admin]="isAdmin()">
+        {{ isAdmin() ? '🔐 Admin' : '👤 User' }}
+      </span>
+      <button class="logout-btn" (click)="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="button-list">
+    <!-- User-only buttons -->
+    <button *ngIf="!isAdmin()" class="menu-btn primary" (click)="goToCalibration()">
+      Calibrate Camera
+    </button>
+
+    <button *ngIf="!isAdmin()" class="menu-btn" [class.disabled]="!isCalibrated" (click)="goToHeatmap()">
+      Heatmap Generation and Metric Calculation
+    </button>
+
+    <!-- Admin-only buttons -->
+    <button *ngIf="isAdmin()" class="menu-btn primary" (click)="goToDashboard()">
+      Dashboard Visualization
+    </button>
+
+    <button *ngIf="isAdmin()" class="menu-btn primary" (click)="goToRoiEditor()">
+      🎯 ROI Editor
+    </button>
+
+    <button *ngIf="isAdmin()" class="menu-btn admin-only" (click)="goToMl()">
+      ML-Based Report Generation
+    </button>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+<div class="heatmap-container">
+  <div *ngIf="!isGenerating && !showMessage" class="upload-section">
+    <h2>Select Advertisement</h2>
+    <div class="ad-grid">
+      <div *ngFor="let ad of availableAds" class="ad-card" (click)="selectAd(ad.path)">
+        <img [src]="ad.path" [alt]="ad.name" />
+        <p>{{ ad.name }}</p>
+      </div>
+    </div>
+    <button class="cancel-btn" (click)="cancel()">Cancel</button>
+  </div>
+
+  <div *ngIf="isGenerating" class="ad-fullscreen">
+    <div id="heatmapContainer" class="heatmap-overlay">
+      <img id="ad-image" [src]="selectedAd" alt="Advertisement" />
+    </div>
+  </div>
+
+
+  <div *ngIf="showMessage" class="message">
+    <h3>✅ Heatmap generation completed</h3>
+    <button (click)="selectedAd = null; showMessage = false">Select another ad</button>
+    <button class="cancel-btn" (click)="cancel()">Cancel</button>
+  </div>
+</div>

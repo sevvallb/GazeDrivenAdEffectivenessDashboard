@@ -1,0 +1,97 @@
+<div class="dashboard-container">
+    <div class="sidebar">
+        <button class="back-btn" (click)="goBack()">← Back</button>
+        <div class="sidebar-header">
+            <h2>Sessions</h2>
+            <span class="session-count">{{ sessions.length }} total</span>
+        </div>
+        <ul>
+            <li *ngFor="let session of paginatedSessions" (click)="selectSession(session)"
+                [class.active]="selectedSession?._id === session._id">
+                <div class="session-item-content">
+                    <span class="user">Session #{{ session._id }}</span>
+                    <span class="date">{{ session.created_at | date:'short' }} · {{ session.ad_id }}</span>
+                </div>
+                <button class="delete-btn" (click)="initiateDelete(session._id, $event)">🗑️</button>
+            </li>
+        </ul>
+        <div class="pagination" *ngIf="totalPages > 1">
+            <button class="page-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">‹</button>
+            <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
+            <button class="page-btn" (click)="goToPage(currentPage + 1)"
+                [disabled]="currentPage === totalPages">›</button>
+        </div>
+    </div>
+
+    <div class="main-content" *ngIf="selectedSession; else noSelection">
+        <div class="viz-area">
+            <h3>Heatmap Visualization</h3>
+            <div class="heatmap-wrapper">
+                <!-- If we have a saved heatmap image, show it. Otherwise show ad + overlay -->
+                <img *ngIf="selectedSession.heatmap_image" [src]="selectedSession.heatmap_image" alt="Heatmap Result"
+                    class="ad-bg">
+
+                <ng-container *ngIf="!selectedSession.heatmap_image">
+                    <!-- Ad Image Background -->
+                    <img [src]="selectedSession.ad_id" alt="Ad" class="ad-bg" #adImage (load)="onImageLoad()">
+                    <!-- Heatmap Overlay -->
+                    <div #heatmapContainer class="heatmap-overlay"></div>
+                </ng-container>
+            </div>
+            <div class="session-info">
+                <p><strong>Session ID:</strong> {{ selectedSession._id }}</p>
+                <p><strong>Screen:</strong> {{ selectedSession.screen_info?.screen_width }}x{{
+                    selectedSession.screen_info?.screen_height }}</p>
+                <p><strong>Points:</strong> {{ selectedSession.gaze_points?.length }}</p>
+            </div>
+        </div>
+
+        <div class="metrics-area">
+            <h3>Metrics</h3>
+            <div class="metric-card" *ngIf="selectedSession.metrics">
+                <p><strong>Fixation Count:</strong> {{ selectedSession.metrics.fixation_count }}</p>
+                <p><strong>Saccade Count:</strong> {{ selectedSession.metrics.saccade_count }}</p>
+                <p><strong>Total Fixation Duration:</strong> {{ selectedSession.metrics.total_fixation_duration |
+                    number:'1.0-0' }} ms</p>
+                <p><strong>Entropy:</strong> {{ selectedSession.metrics.heatmap_entropy | number:'1.2-2' }}</p>
+            </div>
+
+            <div class="roi-card" *ngIf="selectedSession.metrics?.roi_interest_scores">
+                <h4>ROI Scores</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let key of objectKeys(selectedSession.metrics.roi_interest_scores)">
+                            <td>{{ key }}</td>
+                            <td>{{ selectedSession.metrics.roi_interest_scores[key] }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <ng-template #noSelection>
+        <div class="empty-state">
+            <p *ngIf="!isLoadingSession">Select a session to view details.</p>
+            <p *ngIf="isLoadingSession">⏳ Loading session details...</p>
+        </div>
+    </ng-template>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" *ngIf="showDeleteModal">
+        <div class="modal-content">
+            <h3>Confirm Delete</h3>
+            <p>Are you sure you want to delete Session #{{ sessionToDelete }}?</p>
+            <div class="modal-actions">
+                <button class="modal-btn cancel" (click)="cancelDelete()">Cancel</button>
+                <button class="modal-btn confirm" (click)="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>

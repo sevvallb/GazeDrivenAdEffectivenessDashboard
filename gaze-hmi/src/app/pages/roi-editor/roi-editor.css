@@ -1,0 +1,258 @@
+.roi-editor-container {
+    display: flex;
+    height: 100vh;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #fff;
+}
+
+.sidebar {
+    width: 280px;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar h2 {
+    margin: 0;
+    color: #4ECDC4;
+}
+
+.description {
+    color: #888;
+    font-size: 14px;
+    margin: 0;
+}
+
+.ad-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ad-item {
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.ad-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.ad-item.active {
+    background: linear-gradient(135deg, #4ECDC4, #45B7D1);
+    color: #000;
+    font-weight: 600;
+}
+
+.roi-list {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.roi-list h3 {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    color: #888;
+    text-transform: uppercase;
+}
+
+.empty {
+    color: #666;
+    font-style: italic;
+    font-size: 14px;
+}
+
+.roi-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    margin-bottom: 6px;
+}
+
+.color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.roi-name {
+    flex: 1;
+    font-size: 14px;
+}
+
+.remove-btn {
+    background: rgba(255, 100, 100, 0.3);
+    border: none;
+    color: #ff6b6b;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.remove-btn:hover {
+    background: #ff6b6b;
+    color: #fff;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn.save {
+    background: linear-gradient(135deg, #4ECDC4, #45B7D1);
+    color: #000;
+}
+
+.btn.save:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(78, 205, 196, 0.4);
+}
+
+.btn.save:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn.clear {
+    background: rgba(255, 100, 100, 0.2);
+    color: #ff6b6b;
+}
+
+.btn.clear:hover {
+    background: rgba(255, 100, 100, 0.4);
+}
+
+.message {
+    padding: 10px;
+    text-align: center;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.editor-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.placeholder {
+    color: #666;
+    font-size: 18px;
+}
+
+.canvas-wrapper {
+    position: relative;
+    max-width: 100%;
+    max-height: 80vh;
+}
+
+.ad-image {
+    max-width: 100%;
+    max-height: 70vh;
+    display: block;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.drawing-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: crosshair;
+    border-radius: 8px;
+}
+
+.instructions {
+    margin-top: 16px;
+    color: #888;
+    font-size: 14px;
+}
+
+/* Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal-content {
+    background: #1a1a2e;
+    padding: 30px;
+    border-radius: 16px;
+    width: 400px;
+    max-width: 90%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.modal-content h3 {
+    margin: 0 0 20px 0;
+    color: #4ECDC4;
+}
+
+.modal-content input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    font-size: 16px;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.modal-content input:focus {
+    outline: none;
+    border-color: #4ECDC4;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.btn.cancel {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.btn.confirm {
+    background: linear-gradient(135deg, #4ECDC4, #45B7D1);
+    color: #000;
+}

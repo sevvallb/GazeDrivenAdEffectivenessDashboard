@@ -1,0 +1,113 @@
+<div class="ml-container">
+    <header class="ml-header">
+        <button class="back-btn" (click)="goBack()">← Back</button>
+        <h1>ML-Based Report Generation</h1>
+    </header>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-spinner">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <!-- Generating State -->
+    <div *ngIf="isGenerating" class="loading-spinner">
+        <div class="spinner"></div>
+        <p>🤖 Generating AI report with Gemini... This may take a moment.</p>
+    </div>
+
+    <!-- Messages -->
+    <div *ngIf="errorMessage" class="message error">
+        ❌ {{ errorMessage }}
+    </div>
+    <div *ngIf="successMessage && !reportText" class="message success">
+        ✅ {{ successMessage }}
+    </div>
+
+    <div class="content-wrapper" *ngIf="!isLoading && !isGenerating">
+        <!-- Left Panel: Eligible Ads -->
+        <section class="ads-panel">
+            <h2>📊 Eligible Ads</h2>
+            <p class="panel-subtitle">Ads with more than 30 sessions</p>
+
+            <div *ngIf="eligibleAds.length === 0" class="empty-state">
+                <p>No eligible ads found.</p>
+                <p class="hint">Ads need at least 31 sessions for ML analysis.</p>
+            </div>
+
+            <ul class="ads-list">
+                <li *ngFor="let ad of eligibleAds" [class.selected]="selectedAd?.ad_id === ad.ad_id"
+                    (click)="selectAd(ad)">
+                    <span class="ad-name">{{ ad.ad_id }}</span>
+                    <span class="session-count">{{ ad.session_count }} sessions</span>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Right Panel: Email & Generate -->
+        <section class="email-panel">
+            <h2>📧 Email Settings</h2>
+
+            <!-- Selected Ad Info -->
+            <div *ngIf="selectedAd" class="selected-ad-info">
+                <strong>Selected:</strong> {{ selectedAd.ad_id }} ({{ selectedAd.session_count }} sessions)
+            </div>
+
+            <!-- Email Input -->
+            <div class="email-input-group">
+                <label for="emailInput">Email Address</label>
+                <div class="input-row">
+                    <input type="email" id="emailInput" [(ngModel)]="newEmail" placeholder="Enter email address" />
+                    <button class="save-btn" (click)="saveNewEmail()">Save</button>
+                </div>
+            </div>
+
+            <!-- Saved Emails -->
+            <div class="saved-emails" *ngIf="savedEmails.length > 0">
+                <label>Saved Emails</label>
+                <ul class="email-list">
+                    <li *ngFor="let email of savedEmails" [class.selected]="selectedEmail === email.email">
+                        <span (click)="selectSavedEmail(email)">{{ email.email }}</span>
+                        <button class="delete-email-btn" (click)="deleteEmail(email)">🗑️</button>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Generate Button -->
+            <div class="generate-section">
+                <button class="generate-btn" [disabled]="!selectedAd || (!newEmail && !selectedEmail)"
+                    (click)="generateReport()">
+                    🚀 Generate AI Report
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Newly Generated Report -->
+    <section class="report-panel" *ngIf="reportText">
+        <div class="report-header">
+            <h2>🤖 AI-Generated Report</h2>
+            <div class="report-actions">
+                <span class="report-badge">Powered by Gemini</span>
+                <button class="download-btn" (click)="downloadPdf(reportText)">📄 PDF İndir</button>
+            </div>
+        </div>
+        <div class="report-content">
+            <div class="report-text">{{ reportText }}</div>
+        </div>
+    </section>
+
+    <!-- Saved Report (loaded when ad is selected) -->
+    <section class="report-panel saved" *ngIf="savedReportText && !reportText">
+        <div class="report-header">
+            <h2>📋 Saved Report</h2>
+            <div class="report-actions">
+                <span class="report-date" *ngIf="savedReportDate">{{ savedReportDate | date:'medium' }}</span>
+                <button class="download-btn" (click)="downloadPdf(savedReportText)">📄 PDF İndir</button>
+            </div>
+        </div>
+        <div class="report-content">
+            <div class="report-text">{{ savedReportText }}</div>
+        </div>
+    </section>
+</div>

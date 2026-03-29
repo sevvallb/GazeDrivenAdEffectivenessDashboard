@@ -1,0 +1,63 @@
+<div class="roi-editor-container">
+    <div class="sidebar">
+        <button class="back-btn" (click)="goBack()">← Back</button>
+        <h2>ROI Editor</h2>
+        <p class="description">Select an ad and draw ROI regions</p>
+
+        <div class="ad-list">
+            <div *ngFor="let ad of availableAds" class="ad-item" [class.active]="selectedAd === ad.path"
+                (click)="selectAd(ad.path)">
+                {{ ad.name }}
+            </div>
+        </div>
+
+        <div class="roi-list" *ngIf="selectedAd">
+            <h3>Defined ROIs</h3>
+            <div *ngIf="rois.length === 0" class="empty">No ROIs defined yet</div>
+            <div *ngFor="let roi of rois; let i = index" class="roi-item">
+                <span class="color-dot" [style.background]="getColor(i)"></span>
+                <span class="roi-name">{{ roi.name }}</span>
+                <button class="remove-btn" (click)="removeRoi(i)">×</button>
+            </div>
+        </div>
+
+        <div class="actions" *ngIf="selectedAd">
+            <button class="btn save" (click)="saveROIs()" [disabled]="isSaving">
+                {{ isSaving ? 'Saving...' : '💾 Save ROIs' }}
+            </button>
+            <button class="btn clear" (click)="clearAllROIs()">🗑️ Clear All</button>
+        </div>
+
+        <div class="message" *ngIf="message">{{ message }}</div>
+    </div>
+
+    <div class="editor-area">
+        <div *ngIf="!selectedAd" class="placeholder">
+            <p>👈 Select an ad from the sidebar to start defining ROIs</p>
+        </div>
+
+        <div *ngIf="selectedAd" class="canvas-wrapper">
+            <img #adImage [src]="selectedAd" alt="Ad" (load)="onImageLoad()" class="ad-image">
+            <canvas #drawingCanvas class="drawing-canvas" (mousedown)="onMouseDown($event)"
+                (mousemove)="onMouseMove($event)" (mouseup)="onMouseUp($event)" (mouseleave)="onMouseUp($event)">
+            </canvas>
+        </div>
+
+        <div class="instructions" *ngIf="selectedAd">
+            💡 Click and drag on the image to draw ROI rectangles
+        </div>
+    </div>
+
+    <!-- Name Modal -->
+    <div class="modal-overlay" *ngIf="showNameModal">
+        <div class="modal-content">
+            <h3>Name this ROI</h3>
+            <input type="text" [(ngModel)]="newRoiName" placeholder="e.g., Logo, CTA Button, Product"
+                (keyup.enter)="confirmRoi()">
+            <div class="modal-actions">
+                <button class="btn cancel" (click)="cancelRoi()">Cancel</button>
+                <button class="btn confirm" (click)="confirmRoi()">Add ROI</button>
+            </div>
+        </div>
+    </div>
+</div>
