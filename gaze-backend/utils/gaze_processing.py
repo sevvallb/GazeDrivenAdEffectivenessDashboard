@@ -34,47 +34,33 @@ def process_gaze_data(gaze_points: List[GazePoint], screen_info: ScreenInfo, ad_
     # We iterate through points. First point is always a starting point.
     # For subsequent points, we check velocity from previous point.
     
-    current_fixation_group = []
+    total_fixation_duration = 0.0
     
     for i in range(1, len(gaze_points)):
         prev_p = gaze_points[i-1]
         curr_p = gaze_points[i]
         
         velocity = calculate_velocity(prev_p, curr_p)
+        time_diff = curr_p.timestamp - prev_p.timestamp
         
         if velocity < VELOCITY_THRESHOLD:
             # Low velocity -> Potential Fixation
             fixations.append(curr_p)
+            total_fixation_duration += time_diff
         else:
             # High velocity -> Saccade
             saccades.append(curr_p)
 
     # 2. Metric Calculations
     
-    # Filter valid fixations (min duration > 100ms usually, but we have raw points here)
-    # For simplicity, we count "fixation points" for now. 
-    # Real fixation analysis often clusters points.
-    # Let's assume 'fixations' list represents points belonging to fixations.
-    
+    # We count "fixation points" for simplicity.
     fixation_count = len(fixations)
     saccade_count = len(saccades)
     
-    # Duration calculation
-    # Sum of time differences for fixation points
-    total_fixation_duration = 0.0
-    if len(fixations) > 1:
-        # Approximate: (last timestamp - first timestamp) of contiguous chunks?
-        # Simpler approach: count points * average sampling rate?
-        # Better: sum of (p[i].time - p[i-1].time) for all fixation points provided they are continuous
-        # For this implementation, we'll just take the count * avg time diff of the whole session?
-        # Let's stick to: sum of delta-t for points classified as fixation.
-        pass
-
-    # Re-calculating duration properly:
-    # Iterate again to sum durations
-    total_time = 0
-    if len(gaze_points) > 1:
-        total_time = gaze_points[-1].timestamp - gaze_points[0].timestamp
+    # Calculate average fixation duration per point
+    avg_fixation_duration = 0.0
+    if fixation_count > 0:
+        avg_fixation_duration = total_fixation_duration / fixation_count
 
     # Entropy calculation
     # Discretize screen into grid and calculate Shannon entropy of gaze distribution
@@ -85,8 +71,8 @@ def process_gaze_data(gaze_points: List[GazePoint], screen_info: ScreenInfo, ad_
 
     # Return metrics
     metrics = Metrics(
-        total_fixation_duration=len(fixations) * 30, # Approx 30ms per sample if 30Hz generally
-        avg_fixation_duration=0, # Need clustering for this
+        total_fixation_duration=total_fixation_duration,
+        avg_fixation_duration=avg_fixation_duration,
         fixation_count=fixation_count,
         saccade_count=saccade_count,
         heatmap_entropy=entropy,
