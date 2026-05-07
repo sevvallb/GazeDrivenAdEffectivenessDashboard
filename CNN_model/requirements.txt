@@ -1,0 +1,7 @@
+# CNN Fixation/Saccade Classification — Dependencies
+torch>=2.0
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
