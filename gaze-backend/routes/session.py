@@ -57,23 +57,23 @@ async def process_session(session_id: str, request: ProcessSessionRequest):
     """
     Receive gaze points and heatmap image, process them to calculate metrics, 
     update the session, and return the metrics.
+    Classification method (CNN/IVT) is determined by admin settings.
     """
     db = get_database()
     session = db.sessions.find_one({"_id": session_id})
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     
-    # Process data
-    # We need to reconstruct SessionData object to ensure type safety if needed, 
-    # but for processing we just need the points and screen info.
-    
     screen_info_data = session.get("screen_info")
-    ad_id = session.get("ad_id")  # Get ad_id for ROI lookup
-    # Convert dict back to ScreenInfo model
+    ad_id = session.get("ad_id")
     from models.session import ScreenInfo
     screen_info = ScreenInfo(**screen_info_data)
     
-    fixations, saccades, metrics = process_gaze_data(request.gaze_points, screen_info, ad_id)
+    # Read admin setting for CNN usage
+    settings = db.settings.find_one({"_id": "app_settings"})
+    use_cnn = settings.get("use_cnn", False) if settings else False
+    
+    fixations, saccades, metrics = process_gaze_data(request.gaze_points, screen_info, ad_id, use_cnn=use_cnn)
     
     # Update session in DB
     update_data = {

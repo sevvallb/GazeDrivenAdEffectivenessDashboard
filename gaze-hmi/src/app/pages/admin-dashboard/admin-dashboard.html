@@ -2,8 +2,29 @@
     <div class="sidebar">
         <button class="back-btn" (click)="goBack()">← Back</button>
         <div class="sidebar-header">
-            <h2>Sessions</h2>
-            <span class="session-count">{{ sessions.length }} total</span>
+            <div class="header-top">
+                <h2>Sessions</h2>
+                <span class="session-count">{{ sessions.length }} total</span>
+            </div>
+            
+            <div class="settings-panel">
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <label for="cnnToggle">CNN Classification</label>
+                        <span class="setting-status" [class.active]="appSettings.cnn_model_loaded">
+                            {{ appSettings.cnn_model_loaded ? 'Model Loaded' : 'Model Not Found' }}
+                        </span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="cnnToggle" 
+                               [checked]="appSettings.use_cnn" 
+                               (change)="toggleCnn($event)"
+                               [disabled]="!appSettings.cnn_model_loaded || isUpdatingSettings">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <div class="error-msg" *ngIf="settingsError">{{ settingsError }}</div>
+            </div>
         </div>
         <ul>
             <li *ngFor="let session of paginatedSessions" (click)="selectSession(session)"

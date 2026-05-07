@@ -1,14 +1,16 @@
 import { Component, OnInit, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { SessionService } from '../../services/session.service';
+import { SettingsService, AppSettings } from '../../services/settings.service';
 
 declare var h337: any;
 
 @Component({
     selector: 'app-admin-dashboard',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, FormsModule],
     templateUrl: './admin-dashboard.html',
     styleUrls: ['./admin-dashboard.css']
 })
@@ -17,6 +19,11 @@ export class AdminDashboardComponent implements OnInit {
     selectedSession: any = null;
     heatmapInstance: any;
     isLoadingSession = false;  // Loading indicator
+
+    // Settings state
+    appSettings: AppSettings = { use_cnn: false, cnn_model_loaded: false };
+    isUpdatingSettings = false;
+    settingsError: string | null = null;
 
     // Pagination
     currentPage = 1;
@@ -27,11 +34,53 @@ export class AdminDashboardComponent implements OnInit {
 
     constructor(
         private sessionService: SessionService,
+        private settingsService: SettingsService,
         private router: Router
     ) { }
 
     ngOnInit() {
         this.loadSessions();
+        this.loadSettings();
+    }
+
+    loadSettings() {
+        this.settingsService.getSettings().subscribe({
+            next: (settings) => {
+                this.appSettings = settings;
+            },
+            error: (err) => console.error('Failed to load settings', err)
+        });
+    }
+
+    toggleCnn(event: any) {
+        const newValue = event.target.checked;
+        
+        // Optimistic UI update
+        this.appSettings.use_cnn = newValue;
+        this.isUpdatingSettings = true;
+        this.settingsError = null;
+
+        this.settingsService.updateSettings({ use_cnn: newValue }).subscribe({
+            next: (settings) => {
+                this.appSettings = settings;
+                this.isUpdatingSettings = false;
+            },
+            error: (err) => {
+                console.error('Failed to update settings', err);
+                // Revert on failure
+                this.appSettings.use_cnn = !newValue;
+                this.isUpdatingSettings = false;
+                
+                if (err.status === 400 && err.error?.detail) {
+                    this.settingsError = err.error.detail;
+                } else {
+                    this.settingsError = 'Ayarlar güncellenemedi.';
+                }
+                
+                // Clear error message after 5 seconds
+                setTimeout(() => this.settingsError = null, 5000);
+            }
+        });
     }
 
     goBack() {

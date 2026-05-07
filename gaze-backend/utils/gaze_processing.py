@@ -2,6 +2,7 @@ import math
 from typing import List
 from models.session import GazePoint, Metrics, ScreenInfo
 import numpy as np
+from utils.cnn_classifier import classify_gaze_points, is_model_loaded
 
 def calculate_velocity(p1: GazePoint, p2: GazePoint) -> float:
     """Calculate velocity between two points in pixels per millisecond."""
@@ -11,75 +12,95 @@ def calculate_velocity(p1: GazePoint, p2: GazePoint) -> float:
         return 0.0
     return dist / time_diff
 
-def process_gaze_data(gaze_points: List[GazePoint], screen_info: ScreenInfo, ad_id: str = None) -> tuple[List[GazePoint], List[GazePoint], Metrics]:
+def process_gaze_data(gaze_points: List[GazePoint], screen_info: ScreenInfo, ad_id: str = None, use_cnn: bool = False) -> tuple[List[GazePoint], List[GazePoint], Metrics]:
     """
     Process raw gaze data to classify fixations/saccades and calculate metrics.
-    Algorithm:
-    1. Calculate velocities between consecutive points.
-    2. Thresholding: velocity < threshold => Fixation, else Saccade.
-    3. Calculate metrics based on these classifications.
+    
+    Args:
+        gaze_points: Raw gaze data from WebGazer
+        screen_info: Screen and ad dimension info
+        ad_id: Ad identifier for ROI lookup
+        use_cnn: If True, use CNN model; if False, use I-VT velocity threshold
     """
     if not gaze_points:
         return [], [], Metrics()
 
-    fixations = []
-    saccades = []
+    if use_cnn and is_model_loaded():
+        fixations, saccades, cnn_confidence = _classify_with_cnn(gaze_points)
+        classification_method = "cnn"
+    else:
+        fixations, saccades, cnn_confidence = _classify_with_ivt(gaze_points)
+        classification_method = "ivt"
 
-    # Velocity threshold (pixels/ms). 
-    # Typical saccade speeds are > 30 deg/sec. Converted to pixels depends on distance/DPI.
-    # Assuming a rough estimate for now: 0.5 px/ms (500 px/sec) as a simplistic threshold.
-    VELOCITY_THRESHOLD = 0.5 
-
-    # 1. Classification
-    # We iterate through points. First point is always a starting point.
-    # For subsequent points, we check velocity from previous point.
-    
-    total_fixation_duration = 0.0
-    
-    for i in range(1, len(gaze_points)):
-        prev_p = gaze_points[i-1]
-        curr_p = gaze_points[i]
-        
-        velocity = calculate_velocity(prev_p, curr_p)
-        time_diff = curr_p.timestamp - prev_p.timestamp
-        
-        if velocity < VELOCITY_THRESHOLD:
-            # Low velocity -> Potential Fixation
-            fixations.append(curr_p)
-            total_fixation_duration += time_diff
-        else:
-            # High velocity -> Saccade
-            saccades.append(curr_p)
-
-    # 2. Metric Calculations
-    
-    # We count "fixation points" for simplicity.
+    # Metric Calculations
     fixation_count = len(fixations)
     saccade_count = len(saccades)
     
-    # Calculate average fixation duration per point
+    # Calculate total fixation duration from timestamps
+    total_fixation_duration = 0.0
+    for i in range(1, len(fixations)):
+        time_diff = fixations[i].timestamp - fixations[i-1].timestamp
+        if 0 < time_diff < 1000:  # Sanity check: max 1 second gap
+            total_fixation_duration += time_diff
+    
     avg_fixation_duration = 0.0
     if fixation_count > 0:
         avg_fixation_duration = total_fixation_duration / fixation_count
 
-    # Entropy calculation
-    # Discretize screen into grid and calculate Shannon entropy of gaze distribution
+    # Entropy and ROI (same for both methods)
     entropy = calculate_entropy(gaze_points, screen_info)
-
-    # ROI Interest Scores - Use custom ROIs if available, otherwise fall back to 3x3 grid
     roi_scores = calculate_roi_scores(fixations, screen_info, ad_id)
 
-    # Return metrics
     metrics = Metrics(
         total_fixation_duration=total_fixation_duration,
         avg_fixation_duration=avg_fixation_duration,
         fixation_count=fixation_count,
         saccade_count=saccade_count,
         heatmap_entropy=entropy,
-        roi_interest_scores=roi_scores
+        roi_interest_scores=roi_scores,
+        classification_method=classification_method,
+        cnn_confidence=cnn_confidence
     )
     
     return fixations, saccades, metrics
+
+
+def _classify_with_cnn(gaze_points: List[GazePoint]) -> tuple[List[GazePoint], List[GazePoint], float]:
+    """
+    Classify gaze points using the trained CNN model.
+    Returns (fixations, saccades, avg_confidence).
+    """
+    point_dicts = [{'x': p.x, 'y': p.y, 'timestamp': p.timestamp} for p in gaze_points]
+    labels, confidences, avg_confidence = classify_gaze_points(point_dicts)
+    
+    fixations = []
+    saccades = []
+    for i, (point, label) in enumerate(zip(gaze_points, labels)):
+        if label == 0:
+            fixations.append(point)
+        else:
+            saccades.append(point)
+    
+    return fixations, saccades, avg_confidence
+
+
+def _classify_with_ivt(gaze_points: List[GazePoint]) -> tuple[List[GazePoint], List[GazePoint], float]:
+    """
+    Classify gaze points using I-VT (velocity threshold) method.
+    Returns (fixations, saccades, 0.0) — no CNN confidence for I-VT.
+    """
+    VELOCITY_THRESHOLD = 0.5  # px/ms
+    fixations = []
+    saccades = []
+    
+    for i in range(1, len(gaze_points)):
+        velocity = calculate_velocity(gaze_points[i-1], gaze_points[i])
+        if velocity < VELOCITY_THRESHOLD:
+            fixations.append(gaze_points[i])
+        else:
+            saccades.append(gaze_points[i])
+    
+    return fixations, saccades, 0.0
 
 def calculate_roi_scores(fixations: List[GazePoint], screen_info: ScreenInfo, ad_id: str = None) -> dict:
     """

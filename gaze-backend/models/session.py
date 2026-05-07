@@ -30,6 +30,8 @@ class Metrics(BaseModel):
     saccade_count: int = 0
     heatmap_entropy: float = 0.0
     roi_interest_scores: dict = {}
+    classification_method: str = "ivt"  # "ivt" or "cnn"
+    cnn_confidence: float = 0.0  # Average CNN prediction confidence
 
 class SessionData(BaseModel):
     id: Optional[str] = Field(None, alias="_id")

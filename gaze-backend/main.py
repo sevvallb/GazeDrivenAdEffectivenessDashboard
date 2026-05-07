@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database.connection import connect_to_mongodb, close_mongodb_connection
-from routes import auth, session, roi, report
+from routes import auth, session, roi, report, settings
 import os
 from dotenv import load_dotenv
 
@@ -29,9 +29,14 @@ app.add_middleware(
 # Startup event
 @app.on_event("startup")
 async def startup_event():
-    """Initialize database connection on startup"""
+    """Initialize database connection and load CNN model on startup"""
     print("🚀 Starting Gaze Dashboard API...")
     connect_to_mongodb()
+    
+    # Preload CNN model
+    from utils.cnn_classifier import load_model
+    load_model()
+    
     print("✅ API ready!")
 
 
@@ -47,10 +52,12 @@ async def shutdown_event():
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
+    from utils.cnn_classifier import is_model_loaded
     return {
         "status": "healthy",
         "service": "Gaze Dashboard API",
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "cnn_model_loaded": is_model_loaded()
     }
 
 
@@ -59,6 +66,7 @@ app.include_router(auth.router)
 app.include_router(session.router)
 app.include_router(roi.router)
 app.include_router(report.router)
+app.include_router(settings.router)
 
 
 # Root endpoint
