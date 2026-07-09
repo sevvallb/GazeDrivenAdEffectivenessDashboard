@@ -344,4 +344,4 @@ H = -Σ p(i) × log₂(p(i))
 
 Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
 
-**© 2026 Onur Kolsuz**
+**© 2026 Şevval Bölükbaş**
