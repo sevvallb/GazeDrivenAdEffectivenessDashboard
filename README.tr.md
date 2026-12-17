@@ -1,6 +1,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Angular-20-DD0031?logo=angular&logoColor=white" alt="Angular 20" />
   <img src="https://img.shields.io/badge/FastAPI-0.104-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/PyTorch-1D--CNN-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch" />
+  <img src="https://img.shields.io/badge/ONNX_Runtime-inference-005CED?logo=onnx&logoColor=white" alt="ONNX Runtime" />
   <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white" alt="MongoDB Atlas" />
   <img src="https://img.shields.io/badge/Gemini_AI-2.5_Flash-4285F4?logo=google&logoColor=white" alt="Gemini AI" />
   <img src="https://img.shields.io/badge/WebGazer.js-Eye_Tracking-FF6F00" alt="WebGazer.js" />
@@ -37,6 +39,15 @@ Kullanıcıların webcam aracılığıyla bakış noktaları toplanan bu sistem,
 
 ```
 GazeDrivenAdEffectivenessDashboard/
+├── CNN_model/             # Fiksasyon/sakkad sınıflandırıcı (PyTorch)
+│   ├── data_loader.py     # GazeBase okuma, kayan pencere, kişiye göre bölme
+│   ├── model.py           # 1D-CNN ve BiLSTM
+│   ├── train.py           # Eğitim
+│   ├── evaluate.py        # Değerlendirme ve grafikler
+│   ├── export_onnx.py     # ONNX dışa aktarma
+│   ├── colab_training.ipynb
+│   └── checkpoints/       # Eğitilmiş model, ONNX dosyası, sonuçlar
+│
 ├── gaze-backend/          # FastAPI REST API (Python)
 │   ├── main.py            # Uygulama giriş noktası
 │   ├── database/          # MongoDB Atlas bağlantısı
@@ -45,12 +56,14 @@ GazeDrivenAdEffectivenessDashboard/
 │   │   ├── auth.py        # JWT kimlik doğrulama
 │   │   ├── session.py     # Oturum CRUD işlemleri
 │   │   ├── roi.py         # ROI yönetimi
-│   │   └── report.py      # AI rapor üretimi & e-posta
+│   │   ├── report.py      # AI rapor üretimi & e-posta
+│   │   └── settings.py    # I-VT / CNN sınıflandırıcı seçimi
 │   ├── services/          # İş mantığı servisleri
 │   │   ├── gemini_service.py   # Google Gemini AI entegrasyonu
 │   │   └── email_service.py    # Gmail SMTP e-posta gönderimi
 │   └── utils/             # Yardımcı araçlar
 │       ├── gaze_processing.py  # I-VT algoritması & entropi hesaplama
+│       ├── cnn_classifier.py   # ONNX Runtime ile CNN çıkarımı
 │       └── jwt.py              # JWT token işlemleri
 │
 ├── gaze-hmi/              # Angular 20 Frontend (SSR destekli)
@@ -72,7 +85,10 @@ GazeDrivenAdEffectivenessDashboard/
 │       ├── ads/           # Örnek reklam görselleri
 │       └── js/            # WebGazer.js, heatmap.js, kalibrasyon betikleri
 │
-└── README.md
+├── setup.sh / setup.bat   # Hızlı kurulum betikleri
+├── start.sh / start.bat   # Backend + frontend başlatma
+├── README.md              # İngilizce README
+└── README.tr.md           # Türkçe README (bu dosya)
 ```
 
 ---
@@ -134,9 +150,12 @@ GazeDrivenAdEffectivenessDashboard/
 ### 1. Projeyi Klonlayın
 
 ```bash
-git clone --recurse-submodules https://github.com/zuslok/GazeDrivenAdEffectivenessDashboard.git
+git clone https://github.com/sevvallb/GazeDrivenAdEffectivenessDashboard.git
 cd GazeDrivenAdEffectivenessDashboard
 ```
+
+> [!TIP]
+> Hızlı kurulum için hazır betikler var: macOS/Linux'ta `./setup.sh` ardından `./start.sh`, Windows'ta `setup.bat` ardından `start.bat`. Aşağıdaki adımlar elle kurulum içindir.
 
 ### 2. Backend Kurulumu
 
@@ -159,6 +178,13 @@ cp .env_exp .env
 ```env
 # MongoDB Atlas bağlantı dizesi (zorunlu)
 MONGODB_URL=mongodb+srv://<kullanıcı>:<şifre>@<cluster>.mongodb.net/
+
+# JWT imzalama anahtarı (zorunlu, rastgele uzun bir değer kullanın)
+SECRET_KEY=change_me
+
+# İlk çalıştırmada oluşturulan admin hesabı
+DEFAULT_ADMIN_USERNAME=admin
+DEFAULT_ADMIN_PASSWORD=guclu_bir_sifre
 
 # Gemini AI API anahtarı (rapor üretimi için)
 GEMINI_API_KEY=your_gemini_api_key
@@ -224,15 +250,12 @@ graph LR
 7. **AI Rapor Üretin** — Yeterli veri toplandığında (31+ oturum) Gemini AI ile rapor oluşturun
 8. **E-posta Gönderin** — Raporu belirlenen e-posta adresine gönderin
 
-### Varsayılan Admin Bilgileri
+### Admin Hesabı
 
-| Alan | Değer |
-|------|-------|
-| Kullanıcı Adı | `admin` |
-| Şifre | `admin123` |
+Backend ilk çalıştığında `.env` dosyasındaki `DEFAULT_ADMIN_USERNAME` ve `DEFAULT_ADMIN_PASSWORD` değerleriyle bir admin hesabı oluşturur.
 
 > [!CAUTION]
-> İlk girişten sonra admin şifresini değiştirmeyi unutmayın!
+> Projeyi herkese açık bir yerde çalıştırmadan önce `DEFAULT_ADMIN_PASSWORD` ve `SECRET_KEY` değerlerini mutlaka değiştirin.
 
 ---
 
@@ -277,6 +300,13 @@ graph LR
 | `POST` | `/api/reports/emails` | E-posta adresi kaydet |
 | `DELETE` | `/api/reports/emails/{id}` | E-posta adresi sil |
 
+### Ayarlar
+
+| Metod | Endpoint | Açıklama |
+|-------|----------|----------|
+| `GET` | `/api/settings/` | Aktif sınıflandırıcıyı (I-VT / CNN) ve modelin yüklenip yüklenmediğini getir |
+| `PUT` | `/api/settings/` | I-VT ile CNN arasında geçiş yap (`use_cnn`) |
+
 ---
 
 ## 🧠 Algoritmalar
@@ -288,6 +318,16 @@ Göz hareketlerini fiksasyon ve sakkad olarak sınıflandırmak için hız eşi�
 - **Eşik değeri:** 0.5 px/ms (500 px/sn)
 - **Hız < Eşik** → Fiksasyon (göz bir noktaya odaklanmış)
 - **Hız ≥ Eşik** → Sakkad (gözün hızlı hareketi)
+
+### 1D-CNN Sınıflandırıcı
+
+I-VT'ye alternatif olarak, fiksasyon/sakkad ayrımı öğrenilmiş bir modelle de yapılabilir (admin panelinden seçilir).
+
+- **Veri:** [GazeBase](https://doi.org/10.1038/s41597-021-00959-y) (EyeLink 1000, 1000 Hz, 322 katılımcı)
+- **Girdi:** 50 örneklik pencere; x, y, dx, dy, hız, ivme özellikleri
+- **Mimari:** 3 × [Conv1D → BatchNorm → ReLU] → global ortalama havuzlama → tam bağlantılı katmanlar (~45k parametre)
+- **Çıkarım:** ONNX Runtime ile backend içinde CPU'da
+- **Test sonucu:** doğruluk %97,98, makro F1 0,973 (ayrıntılar ve sınırlar için [İngilizce README](README.md#fixation--saccade-classification))
 
 ### Shannon Entropisi
 
@@ -322,6 +362,7 @@ H = -Σ p(i) × log₂(p(i))
 | **AI Motor** | Google Gemini 2.5 Flash |
 | **E-posta** | Gmail SMTP (smtplib) |
 | **UI Bileşenleri** | SweetAlert2, html2canvas |
+| **Makine Öğrenmesi** | PyTorch (eğitim), ONNX Runtime (çıkarım), scikit-learn |
 | **Veri İşleme** | NumPy |
 
 ---
@@ -333,6 +374,8 @@ H = -Σ p(i) × log₂(p(i))
 | `MONGODB_URL` | MongoDB Atlas bağlantı dizesi | ✅ Zorunlu |
 | `DATABASE_NAME` | Veritabanı adı (varsayılan: `gaze_dashboard`) | Opsiyonel |
 | `SECRET_KEY` | JWT imzalama anahtarı | ✅ Zorunlu |
+| `DEFAULT_ADMIN_USERNAME` | İlk admin kullanıcı adı (varsayılan: `admin`) | Opsiyonel |
+| `DEFAULT_ADMIN_PASSWORD` | İlk admin şifresi | Önerilir |
 | `ALGORITHM` | JWT algoritması (varsayılan: `HS256`) | Opsiyonel |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token geçerlilik süresi (varsayılan: `1440`) | Opsiyonel |
 | `FRONTEND_URL` | CORS için frontend URL'si | Opsiyonel |
