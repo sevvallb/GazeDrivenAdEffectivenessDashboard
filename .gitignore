@@ -209,6 +209,7 @@ __marimo__/
 
 CNN_model/GazeBase_v2_0
 *.md
+!README.tr.md
 gaze-hmi/node_modules
 *.js 
 *.js.map
